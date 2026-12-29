@@ -164,6 +164,29 @@ def apply_users_init(con) -> list[str]:
     return done
 
 
+def _reset_admin_from_env(con) -> None:
+    """Secours : AKALIM_RESET_ADMIN_PASSWORD (saisi par l'administrateur dans l'hébergeur, jamais versionné) remplace le
+    mot de passe du compte « admin » au démarrage, avec changement obligatoire à la première connexion.
+    Retirez la variable une fois connecté."""
+    from app.security import hash_password
+    pwd = os.environ.get("AKALIM_RESET_ADMIN_PASSWORD", "").strip()
+    if not pwd:
+        return
+    salt, h = hash_password(pwd)
+    ex = con.execute("SELECT id FROM users WHERE username='admin'").fetchone()
+    if ex:
+        con.execute("UPDATE users SET role='ADMIN', salt=?, pwd_hash=?, actif=1, must_change=1, failed=0, locked_until=NULL, pwd_changed=? "
+                    "WHERE id=?", (salt, h, now(), ex["id"]))
+        con.execute("DELETE FROM sessions WHERE user_id=?", (ex["id"],))
+    else:
+        con.execute("INSERT INTO users(username,nom,role,salt,pwd_hash,must_change,created,pwd_changed) "
+                    "VALUES('admin','Administrateur','ADMIN',?,?,1,?,?)", (salt, h, now(), now()))
+    audit(con, None, "REINITIALISATION_ADMIN", "user", "admin", after={"source": "variable d'environnement"})
+    con.commit()
+    print("[AkalimAudit] mot de passe du compte admin réinitialisé (changement obligatoire à la connexion) — "
+          "retirez AKALIM_RESET_ADMIN_PASSWORD", flush=True)
+
+
 def init_db() -> None:
     from app.security import generate_password, hash_password, verify_password
     con = connect()
@@ -176,6 +199,7 @@ def init_db() -> None:
         _migrate(con)
         con.executescript(SCHEMA)
     apply_users_init(con)
+    _reset_admin_from_env(con)
     demo = os.environ.get("AKALIM_DEMO_USERS") == "1"
     if not con.execute("SELECT 1 FROM users").fetchone():
         if demo:  # tests automatisés uniquement
