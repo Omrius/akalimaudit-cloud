@@ -366,3 +366,5 @@ table.tvav td.n, table.tvav th.n { white-space: nowrap; }
 table.tvav td:first-child { min-width: 170px; }
 table.tvav td, table.tvav th { padding-left: 8px; padding-right: 8px; }
 table.tvav { font-size: 13px; }
+#secretdlg .secret-body{padding:1.4rem;display:flex;flex-direction:column;gap:.95rem}
+#secretdlg .secret-body .act{display:flex;gap:.5rem;justify-content:flex-end}

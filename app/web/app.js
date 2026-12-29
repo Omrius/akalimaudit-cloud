@@ -1089,9 +1089,18 @@ function accountDialog() {
   $("#np").oninput = pwdMeter;
 }
 function showSecret(title, username, pwd) {
-  modal(`<h2>${ic("shield")} ${esc(title)}</h2><p class="small muted">Transmettez ce mot de passe provisoire par un canal sûr. Il ne sera plus jamais affiché ; l'utilisateur devra le changer à sa première connexion.</p>
-    <div class="secret"><span class="small muted">Identifiant</span><b>${esc(username)}</b><span class="small muted">Mot de passe provisoire</span><code id="sec">${esc(pwd)}</code></div>
-    <button type="button" onclick="navigator.clipboard.writeText('${esc(username)} / '+$('#sec').textContent).then(()=>toast('Copié'))">${ic("copy")} Copier identifiant et mot de passe</button>`, null);
+  // Fenêtre dédiée, indépendante de la boîte de dialogue commune (qui se ferme/réouvre pendant le rafraîchissement de la page)
+  document.getElementById("secretdlg")?.remove();
+  const d = document.createElement("dialog");
+  d.id = "secretdlg";
+  d.innerHTML = `<form method="dialog" class="secret-body"><h2>${ic("shield")} ${esc(title)}</h2>
+    <p class="small muted">Notez ce mot de passe provisoire et transmettez-le par un canal sûr. Il ne sera plus affiché ; l'utilisateur devra le changer à sa première connexion.</p>
+    <div class="secret"><span class="small muted">Identifiant</span><b>${esc(username)}</b><span class="small muted">Mot de passe provisoire</span><code id="sec" style="user-select:all;font-size:1.05rem">${esc(pwd)}</code></div>
+    <div class="act"><button type="button" id="seccopy">${ic("copy")} Copier</button><button class="primary" value="close">J'ai noté le mot de passe</button></div></form>`;
+  document.body.appendChild(d);
+  d.querySelector("#seccopy").onclick = () => navigator.clipboard?.writeText(`${username} / ${pwd}`).then(() => toast("Copié"), () => toast("Copie impossible : sélectionnez le texte", true));
+  d.addEventListener("close", () => d.remove());
+  d.showModal();
 }
 async function renderAdmin() {
   await loadGlobals();
@@ -1126,11 +1135,14 @@ function userDialog() {
     <label>Rôle<select name="role"><option value="COMPTABLE">Comptable — importe, justifie, prépare le brouillard</option><option value="VERIFICATEUR">Vérificateur — valide, rejette, vise la clôture</option><option value="ADMIN">Administrateur — gère les comptes</option></select></label>
     <p class="small muted" style="margin:0">Un mot de passe robuste de 20 caractères est généré automatiquement et affiché une seule fois.</p>`,
     async (f) => { const r = await api("/api/admin/users", { method: "POST", json: { username: f.get("username"), nom: f.get("nom"), role: f.get("role") } });
-      await renderAdmin(); setTimeout(() => showSecret("Compte créé", r.username, r.password), 50); }, "Créer le compte");
+      setTimeout(() => { showSecret("Compte créé", r.username, r.password); renderAdmin().catch(() => {}); }, 80); }, "Créer le compte");
 }
 async function resetUser(id, name) {
   if (!confirm(`Réinitialiser le mot de passe de ${name} ? Ses sessions seront fermées.`)) return;
-  try { const r = await api(`/api/admin/users/${id}/reset`, { method: "POST" }); await renderAdmin(); showSecret("Mot de passe réinitialisé", r.username, r.password); } catch (e) { toast(e.message, true); }
+  let r;
+  try { r = await api(`/api/admin/users/${id}/reset`, { method: "POST" }); } catch (e) { return toast(e.message, true); }
+  showSecret("Mot de passe réinitialisé", r.username, r.password);
+  renderAdmin().catch(() => {});
 }
 async function toggleUser(id, on) { try { await api(`/api/admin/users/${id}`, { method: "PATCH", json: { actif: !!on } }); toast(on ? "Compte réactivé" : "Compte désactivé"); } catch (e) { toast(e.message, true); } renderAdmin(); }
 async function killSessions(id) { const r = await api(`/api/admin/users/${id}/sessions`, { method: "DELETE" }); toast(`${r.fermees} session(s) fermée(s)`); renderAdmin(); }
