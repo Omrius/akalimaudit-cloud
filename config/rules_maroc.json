@@ -1,0 +1,419 @@
+{
+  "version": "2026.11-4",
+  "_note": "Paramètres réglementaires externalisés. Toute modification est versionnée et tracée dans audit_log. Valeurs à faire valider par l'expert-comptable avant usage en production.",
+  "tva": {
+    "taux_standards": [
+      20,
+      14,
+      10,
+      7,
+      0
+    ],
+    "tolerance_taux_points": 0.15,
+    "tolerance_montant_dh": 1.0,
+    "comptes": {
+      "tva_recuperable_immobilisations": [
+        "34551"
+      ],
+      "tva_recuperable_charges": [
+        "34552"
+      ],
+      "tva_recuperable_tous": [
+        "3455"
+      ],
+      "credit_tva": [
+        "3456"
+      ],
+      "tva_facturee": [
+        "4455"
+      ],
+      "tva_due": [
+        "4456"
+      ]
+    },
+    "regime_deduction": "encaissement",
+    "_regime_note": "Droit à déduction dans le mois du paiement de la facture (art. 101 CGI). La TVA récupérable est considérée comme 'déduite' quand sa ligne d'achat est lettrée avec une OD de TVA.",
+    "journaux_achats": [
+      "ACH",
+      "A-IMP",
+      "FEAP"
+    ],
+    "journaux_ventes": [
+      "VTE"
+    ],
+    "journaux_od_tva_autorises": [
+      "ODTVA",
+      "TVA"
+    ],
+    "journaux_import_sans_controle_taux": [
+      "A-IMP",
+      "A-IMPR",
+      "IMP"
+    ],
+    "_import_note": "TVA à l'importation : la base (valeur en douane) n'est pas dans le GL, le contrôle de taux est remplacé par un contrôle de présence.",
+    "prefixes_base_achat": [
+      "2",
+      "61"
+    ],
+    "prefixes_base_vente": [
+      "71"
+    ],
+    "prefixes_exoneres_achat": [
+      "616",
+      "617",
+      "6134",
+      "6167",
+      "6311",
+      "618",
+      "619"
+    ],
+    "mots_cles_avoir": [
+      "AVOIR",
+      "AVN",
+      "AV "
+    ],
+    "mots_cles_acompte": [
+      "ACOMPTE",
+      "AVANCE"
+    ],
+    "seuil_alerte_charge_sans_tva_dh": 500,
+    "comptes_tva_douane": [
+      "345528"
+    ],
+    "mots_cles_douane": [
+      "DOUANE",
+      "DUM",
+      "ADII",
+      "QN30"
+    ],
+    "tolerance_declaration_dh": 50,
+    "taux_defaut_reports_pct": 20,
+    "_taux_defaut_note": "Taux appliqué aux factures reprises en à-nouveau (TVA absente du GL de l'exercice) pour reconstituer la déclaration — estimation signalée."
+  },
+  "loi_69_21": {
+    "seuil_ca_ht_assujettissement_dh": 2000000,
+    "delai_defaut_jours": 60,
+    "plafond_conventionnel_jours": 120,
+    "plafond_derogatoire_jours": 180,
+    "majoration_mois_supplementaire_pct": 0.85,
+    "methode_mois": "mois_ou_fraction_entame",
+    "base_amende": "TTC_non_regle_dans_delai",
+    "taux_directeur_bam": [
+      {
+        "depuis": "2023-03-22",
+        "taux_pct": 3.0
+      },
+      {
+        "depuis": "2024-06-26",
+        "taux_pct": 2.75
+      },
+      {
+        "depuis": "2024-12-18",
+        "taux_pct": 2.5
+      },
+      {
+        "depuis": "2025-03-19",
+        "taux_pct": 2.25
+      }
+    ],
+    "_taux_note": "Historique du taux directeur BAM — dates d'effet à confirmer ; 2,25 % confirmé maintenu en sept. 2026. Ajouter une ligne à chaque décision du Conseil BAM.",
+    "exclusion_petites_factures": {
+      "emises_avant": "2025-01-01",
+      "montant_ttc_max_dh": 10000
+    },
+    "prefixes_fournisseurs": [
+      "4411"
+    ],
+    "prefixes_clients": [
+      "3421"
+    ],
+    "journaux_reglement_prefixes": [
+      "BQ",
+      "CAIS",
+      "EFF"
+    ],
+    "_date_note": "L'export Sage ne contient pas de date d'échéance : la date de pièce sert de point de départ (approximation signalée dans chaque ligne).",
+    "delais_par_tiers": {}
+  },
+  "banque": {
+    "prefixes_comptes": [
+      "5141",
+      "5146",
+      "511"
+    ],
+    "prefixes_releve": [
+      "5141",
+      "5143",
+      "5146"
+    ],
+    "rapprochement": {
+      "fenetre_certain_jours": 3,
+      "fenetre_probable_jours": 10,
+      "tolerance_montant_dh": 0.01,
+      "tolerance_mensuelle_dh": 0.05
+    },
+    "regles_brouillard": [
+      {
+        "motif": "TVA COMMIS|TVA S/COM|TVA SUR COM",
+        "compte": "34552300",
+        "libelle": "TVA sur commissions bancaires",
+        "confiance": 0.9
+      },
+      {
+        "motif": "AGIOS|INTERETS DEBITEURS|INT DEB",
+        "compte": "63110000",
+        "libelle": "Agios / intérêts débiteurs",
+        "confiance": 0.85
+      },
+      {
+        "motif": "COMMISSION|COMMIS|FRAIS|TENUE DE COMPTE|PACKAGE|ABONNEMENT",
+        "compte": "61470000",
+        "libelle": "Frais et commissions bancaires",
+        "confiance": 0.8,
+        "_note": "TVA 10 % souvent portée sur une ligne distincte du relevé ; ajouter taux_tva/compte_tva si la banque l'inclut"
+      },
+      {
+        "motif": "TIMBRE",
+        "compte": "61670000",
+        "libelle": "Droits de timbre",
+        "confiance": 0.75
+      }
+    ],
+    "decouvert_autorise_dh": 0,
+    "prefixes_caisse": [
+      "5161"
+    ],
+    "prefixes_commissions": [
+      "6147"
+    ],
+    "taux_tva_commissions": 10,
+    "tolerance_tva_commissions_points": 1.5,
+    "seuil_commissions_mensuel_dh": 20,
+    "tolerance_couverture_jours": 3
+  },
+  "cpc": {
+    "_note": "Masses du CPC selon le PCG marocain (modèle normal). Classe 6/7 à 2 chiffres = rubrique.",
+    "rubriques": [
+      {
+        "code": "PE",
+        "libelle": "Produits d'exploitation",
+        "prefixes": [
+          "71"
+        ],
+        "sens": "produit"
+      },
+      {
+        "code": "CE",
+        "libelle": "Charges d'exploitation",
+        "prefixes": [
+          "61"
+        ],
+        "sens": "charge",
+        "detail": [
+          {
+            "libelle": "Achats revendus de marchandises",
+            "prefixes": [
+              "611"
+            ]
+          },
+          {
+            "libelle": "Achats consommés de matières et fournitures",
+            "prefixes": [
+              "612"
+            ]
+          },
+          {
+            "libelle": "Autres charges externes",
+            "prefixes": [
+              "613",
+              "614"
+            ]
+          },
+          {
+            "libelle": "Impôts et taxes",
+            "prefixes": [
+              "616"
+            ]
+          },
+          {
+            "libelle": "Charges de personnel",
+            "prefixes": [
+              "617"
+            ]
+          },
+          {
+            "libelle": "Autres charges d'exploitation",
+            "prefixes": [
+              "618"
+            ]
+          },
+          {
+            "libelle": "Dotations d'exploitation",
+            "prefixes": [
+              "619"
+            ]
+          }
+        ]
+      },
+      {
+        "code": "PF",
+        "libelle": "Produits financiers",
+        "prefixes": [
+          "73"
+        ],
+        "sens": "produit"
+      },
+      {
+        "code": "CF",
+        "libelle": "Charges financières",
+        "prefixes": [
+          "63"
+        ],
+        "sens": "charge"
+      },
+      {
+        "code": "PNC",
+        "libelle": "Produits non courants",
+        "prefixes": [
+          "75"
+        ],
+        "sens": "produit"
+      },
+      {
+        "code": "CNC",
+        "libelle": "Charges non courantes",
+        "prefixes": [
+          "65"
+        ],
+        "sens": "charge"
+      },
+      {
+        "code": "IS",
+        "libelle": "Impôts sur les résultats",
+        "prefixes": [
+          "67"
+        ],
+        "sens": "charge"
+      }
+    ],
+    "is_indicatif": {
+      "actif": true,
+      "_note": "Barème IS indicatif — à valider (convergence LF 2023-2026). Cotisation minimale : 0,25 % du CA HT.",
+      "taux_pct": 20,
+      "cotisation_minimale_pct": 0.25
+    }
+  },
+  "tresorerie": {
+    "horizons_jours": [
+      7,
+      15,
+      30
+    ],
+    "inclure_fin_de_mois": true,
+    "inclure_echus_dans_premier_horizon": true
+  },
+  "completude": {
+    "poids": {
+      "rapprochement": 35,
+      "fraicheur": 20,
+      "lettrage": 25,
+      "estimations": 20
+    },
+    "fraicheur_jours_max": 45,
+    "seuils_badge": [
+      {
+        "min": 80,
+        "badge": "Bien avancée"
+      },
+      {
+        "min": 50,
+        "badge": "Partielle"
+      },
+      {
+        "min": 0,
+        "badge": "Indicative"
+      }
+    ]
+  },
+  "checklist": [
+    "Import GL & Banque",
+    "Rapprochement bancaire",
+    "Contrôle TVA",
+    "Contrôle Délais Loi 69-21",
+    "Justification anomalies & Brouillard",
+    "Revue & Visa Vérificateur"
+  ],
+  "echeancier": {
+    "rappel_jours_avant_echeance": 7,
+    "delai_entre_relances_jours": 15,
+    "date_reference": "aujourdhui",
+    "_note": "date_reference : 'aujourdhui' ou 'fin_de_periode'. Les rappels portent sur les échus et les échéances à moins de N jours, hors tiers relancés depuis moins de delai_entre_relances_jours."
+  },
+  "import_auto": {
+    "actif": true,
+    "dossiers": [
+      ".."
+    ],
+    "intervalle_secondes": 120,
+    "exclure": [
+      "akalimaudit",
+      "plateforme-controle",
+      "samples",
+      "data",
+      ".venv",
+      "node_modules",
+      "_to_delete",
+      "akalimaudit_repo"
+    ],
+    "motifs_releve": [
+      "rlv ",
+      "rlv_",
+      "releve",
+      "relevé",
+      "banque",
+      "bank",
+      "extrait"
+    ],
+    "_note": "Dossiers relatifs au dossier de l'application ('..' = dossier comtpa). Les fichiers déjà importés (même empreinte SHA-256) sont ignorés."
+  },
+  "reporting": {
+    "entites_exclues": [
+      "OCIBRENI",
+      "COFFICENT"
+    ],
+    "_note": "Sociétés retirées du reporting : ni importées, ni affichées (cartes, totaux, rappels). Retirer un nom de la liste pour la réintégrer."
+  },
+  "effets": {
+    "prefixes_fournisseurs": [
+      "4415"
+    ],
+    "prefixes_clients": [
+      "3425"
+    ],
+    "_note": "Loi 69-21 : un règlement par effet (LCN) n'est effectif qu'au débit de l'effet (fournisseur) ou à son encaissement (client)."
+  },
+  "obligations_sociales": [
+    {
+      "code": "CNSS",
+      "libelle": "CNSS / AMO",
+      "prefixes": [
+        "4441",
+        "4443",
+        "4445"
+      ],
+      "jour_limite_mois_suivant": 10
+    },
+    {
+      "code": "IR",
+      "libelle": "IR retenu sur salaires",
+      "prefixes": [
+        "44525"
+      ],
+      "jour_limite_mois_suivant": 31
+    }
+  ],
+  "tiers_habitudes": {
+    "min_factures": 3,
+    "part_min": 0.7
+  }
+}
