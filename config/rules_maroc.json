@@ -352,7 +352,7 @@
   "import_auto": {
     "actif": true,
     "dossiers": [
-      ".."
+      "../AL KALIM"
     ],
     "intervalle_secondes": 120,
     "exclure": [
@@ -379,7 +379,9 @@
   "reporting": {
     "entites_exclues": [
       "OCIBRENI",
-      "COFFICENT"
+      "COFFICENT",
+      "3C10",
+      "BLANCHICOM"
     ],
     "_note": "Sociétés retirées du reporting : ni importées, ni affichées (cartes, totaux, rappels). Retirer un nom de la liste pour la réintégrer."
   },
