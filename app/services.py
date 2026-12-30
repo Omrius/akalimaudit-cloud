@@ -524,6 +524,23 @@ def classify_file(path: Path, rules: dict) -> str | None:
     if name.startswith("~$"):
         return None
     parts = [x.lower() for x in path.parts[:-1]]
+    # Dossiers de dépôt « AL KALIM / Migration … » : le dossier fixe le type, quel que soit le nom du fichier
+    mig = next((_alnum(x) for x in reversed(parts) if _alnum(x).startswith("MIGRATION")), "")
+    if mig:
+        suf = path.suffix.lower()
+        if "CNSS" in mig:
+            return None  # déclarations CNSS : conservées, contrôle des paiements fait à partir du Grand Livre
+        if mig.startswith("MIGRATIONGL") or "GRANDLIVRE" in mig:
+            return "gl" if suf in GL_EXT else None
+        if "RELEV" in mig or "BANQUE" in mig:
+            return "bank" if suf in GL_EXT | {".pdf"} else None
+        if "TVA" in mig:
+            from app.ingestion.tva_equipe import pdf_part
+            if suf == ".xml" or "EDI" in _alnum(path.stem).split() or re.search(r"\bedi\b", name):
+                return "tva_edi" if suf in GL_EXT | {".pdf", ".xml"} else None
+            if suf in (".xlsx", ".xls", ".xlsm") or (suf == ".pdf" and pdf_part(path.name)):
+                return "tva_equipe"
+            return None
     if path.suffix.lower() == ".xml" or "edi" in parts or re.search(r"\bedi\b", name):
         return "tva_edi" if path.suffix.lower() in GL_EXT | {".pdf", ".xml"} else None
     in_tva = any(x == "tva" or x.startswith("tva ") for x in parts)
@@ -590,7 +607,7 @@ def select_files(rules: dict) -> list[tuple[str, str | None, Path]]:
     for kind, f in cands:
         if kind == "gl":
             code = entity_from_filename(f.name)
-            if code.upper() in excl:
+            if code.upper() in excl or _alnum(code) in {_alnum(c) for c in excl}:
                 continue
             key = next((k for k in gl_by_ent if _alnum(k) == _alnum(code) or (len(_alnum(k)) >= 6 and match_entity(f.name, [k]))), code)
             cur = gl_by_ent.get(key)
@@ -603,7 +620,7 @@ def select_files(rules: dict) -> list[tuple[str, str | None, Path]]:
                                                    (f.suffix.lower() == cur.suffix.lower() and dt > 0))):
                 gl_by_ent[key] = f
     out = [("gl", code, f) for code, f in sorted(gl_by_ent.items())]
-    banks = [f for kind, f in cands if kind == "bank" and not any(c in f.name.upper() for c in excl)]
+    banks = [f for kind, f in cands if kind == "bank" and not any(_alnum(c) in _alnum(f.name) for c in excl)]
     converted = {f.stem.upper() for f in banks if f.suffix.lower() != ".pdf"}
     # un relevé PDF déjà converti en Excel (même nom) n'est importé qu'une fois, sous sa version Excel
     out += [("bank", None, f) for f in banks if not (f.suffix.lower() == ".pdf" and f.stem.upper() in converted)]
