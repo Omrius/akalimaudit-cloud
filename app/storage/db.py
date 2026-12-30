@@ -167,11 +167,17 @@ def apply_users_init(con) -> list[str]:
 def _reset_admin_from_env(con) -> None:
     """Secours : AKALIM_RESET_ADMIN_PASSWORD (saisi par l'administrateur dans l'hébergeur, jamais versionné) remplace le
     mot de passe du compte « admin » au démarrage, avec changement obligatoire à la première connexion.
-    Retirez la variable une fois connecté."""
+    Appliqué une seule fois par valeur : les redémarrages suivants ne touchent plus au mot de passe. Pour une nouvelle
+    réinitialisation, saisir une autre valeur."""
     from app.security import hash_password
     pwd = os.environ.get("AKALIM_RESET_ADMIN_PASSWORD", "").strip()
     if not pwd:
         return
+    import hashlib
+    mark = hashlib.sha256(("akalim-reset:" + pwd).encode()).hexdigest()
+    done = con.execute("SELECT value FROM settings WHERE key='admin_reset_sha256'").fetchone()
+    if done and done["value"] == mark:
+        return  # déjà appliqué : un redémarrage n'écrase plus le mot de passe choisi ensuite
     salt, h = hash_password(pwd)
     ex = con.execute("SELECT id FROM users WHERE username='admin'").fetchone()
     if ex:
@@ -181,6 +187,7 @@ def _reset_admin_from_env(con) -> None:
     else:
         con.execute("INSERT INTO users(username,nom,role,salt,pwd_hash,must_change,created,pwd_changed) "
                     "VALUES('admin','Administrateur','ADMIN',?,?,1,?,?)", (salt, h, now(), now()))
+    con.execute("INSERT OR REPLACE INTO settings VALUES('admin_reset_sha256', ?)", (mark,))
     audit(con, None, "REINITIALISATION_ADMIN", "user", "admin", after={"source": "variable d'environnement"})
     con.commit()
     print("[AkalimAudit] mot de passe du compte admin réinitialisé (changement obligatoire à la connexion) — "
